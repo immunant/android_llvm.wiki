@@ -1,0 +1,127 @@
+AOSP uses a prebuilt version of Clang to build, so we first need to build pagerando-capable Clang, then use that to build the rest of AOSP.
+
+Note: many commands below (`repo sync` and `make` in particular) take a `-jN` parameter. I've omitted these, so don't forget to add them back in.
+
+# LLVM Build
+
+We recommend using a completely separate checkout of the AOSP tree for working on LLVM so that you don't have to switch the main tree back and forth. Checking out just the `llvm` branch results in a much smaller source tree (< 20G) so it's not a huge disk sink. In the following, I'll distinguish the path to the llvm AOSP checkout as `$AOSP_LLVM` and the main (master) checkout as `$AOSP_MAIN`.
+
+Checkout the `llvm` branch of Android:
+
+    cd $AOSP_LLVM
+    repo init -u https://android.googlesource.com/platform/manifest -b llvm
+    repo sync
+
+Add the immunant github repos as remotes for the relevant repos (this step should be rolled into a custom manifest xml at some point).
+
+    cd external/llvm
+    git remote add immunant git@github.com:immunant/android_llvm.git
+    git fetch immunant
+    git checkout -b pagerando immunant/pagerando
+    cd ../../external/clang
+    git remote add immunant git@github.com:immunant/android_clang.git
+    git fetch immunant
+    git checkout -b pagerando immunant/pagerando
+    cd ../../toolchain/binutils
+    git remote add immunant git@github.com:immunant/android_binutils.git
+    git fetch immunant
+    git checkout -b pagerando immunant/pagerando
+
+At this point `repo status` in `$AOSP_LLVM` should return the following:
+
+    $ repo status
+    project external/clang/                         branch pagerando
+    project external/llvm/                          branch pagerando
+    project toolchain/binutils/                     branch pagerando
+
+Android includes a python script that automatically builds a release version of LLVM/Clang:
+
+    external/clang/build.py
+
+The entire `out/install/linux-x86/clang-dev` directory should be copied to prebuilts of the main AOSP checkout:
+
+    mkdir $AOSP_MAIN/prebuilts/clang/host/linux-x86/clang-pagerando/
+    cp -a out/install/linux-x86/clang-dev/* $AOSP_MAIN/prebuilts/clang/host/linux-x86/clang-pagerando/
+
+I built our slightly modified Gold out of tree (separate directory `$GOLD` outside of `$AOSP_LLVM` and `$AOSP_MAIN`), since I'm not sure exactly how android builds their prebuilt version. It's probably in the build process for the entire gcc toolchain, which is overkill for us. The following configure invocation will get the job done.
+
+    cd $GOLD
+    CXX=clang++ CC=clang $AOSP_LLVM/toolchain/binutils/binutils-2.25/configure --enable-plugins --enable-gold --disable-werror --enable-shared --target=arm-linux-androideabi
+    make
+
+ After building with make, copy the newly built `$GOLD/gold/ld-new` into `$AOSP_MAIN/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-ld` (I copied it to `arm-linux-androideabi-ld.gold.pagerando` and symlinked that to `arm-linux-androideabi-ld`).
+
+    cp gold/ld-new $AOSP_MAIN/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-ld.gold.pagerando
+    cd $AOSP_MAIN/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin
+    ln -s arm-linux-androideabi-ld.gold.pagerando arm-linux-androideabi-ld
+
+### Debug version of Clang ###
+
+The following make invocation builds a debug version of Clang and the LLVM LTO plugin into the `debug/` output directory, if you need it for debugging:
+
+    make -j8 OUT_DIR=debug SKIP_LLVM_TESTS=true DISABLE_HOST_PIE=true DISABLE_LLVM_DEVICE_BUILDS=true FORCE_BUILD_LLVM_DEBUG=true FORCE_BUILD_LLVM_DISABLE_NDEBUG=true SOONG_ALLOW_MISSING_DEPENDENCIES=true FORCE_BUILD_LLVM_COMPONENTS=true FORCE_BUILD_SANITIZER_SHARED_OBJECTS=true clang LLVMgold
+
+# AOSP Build
+
+Initialize a checkout of the master branch of AOSP:
+
+    cd $AOSP_MAIN
+    repo init -u https://android.googlesource.com/platform/manifest -b master
+    repo sync
+
+Add the immunant github repos as remotes for the relevant repos (this step should be rolled into a custom manifest xml at some point).
+
+    cd $AOSP_MAIN/bionic
+    git remote add immunant git@github.com:immunant/android_bionic.git
+    git fetch immunant
+    git checkout -b pagerando immunant/pagerando
+    cd $AOSP_MAIN/build/make
+    git remote add immunant git@github.com:immunant/android_build_make.git
+    git fetch immunant
+    git checkout -b pagerando immunant/pagerando
+    cd $AOSP_MAIN/build/soong
+    git remote add immunant git@github.com:immunant/android_build_soong.git
+    git fetch immunant
+    git checkout -b pagerando immunant/pagerando
+
+Disable pagerando for a couple of libraries that hit bugs by applying (`git apply -` reads a diff from stdin) the following patches:
+
+`external/compiler-rt`
+
+    diff --git a/Android.bp b/Android.bp
+    index 851867664..04edad908 100644
+    --- a/Android.bp
+    +++ b/Android.bp
+    @@ -65,6 +65,10 @@ cc_library_static {
+                 enabled: true,
+             },
+         },
+    +
+    +    // Hitting https://sourceware.org/bugzilla/show_bug.cgi?id=19976 when
+    +    // building with LTO. Disable pagerando for now.
+    +    pagerando: false,
+     }
+    
+     //=====================================================================
+
+`external/selinux`:
+
+    diff --git a/libselinux/Android.bp b/libselinux/Android.bp
+    index 9dccc9af..c7c020ff 100644
+    --- a/libselinux/Android.bp
+    +++ b/libselinux/Android.bp
+    @@ -162,6 +162,9 @@ cc_library {
+    
+         local_include_dirs: ["include"],
+         export_include_dirs: ["include"],
+    +
+    +    // FIXME: libselinux can't compile with LTO?
+    +    pagerando: false,
+     }
+    
+     cc_binary_host {
+
+
+Build (in `$AOSP_MAIN`):
+
+    make -j8 LLVM_PREBUILTS_VERSION=clang-pagerando ENABLE_PAGERANDO=true
