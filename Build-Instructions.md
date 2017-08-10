@@ -125,3 +125,46 @@ Disable pagerando for a couple of libraries that hit bugs by applying (`git appl
 Build (in `$AOSP_MAIN`):
 
     make -j8 LLVM_PREBUILTS_VERSION=clang-pagerando ENABLE_PAGERANDO=true
+
+
+# Updating (repo sync)
+
+## TL;DR
+
+Please read the warnings below at least once...
+
+Make sure all local changes are committed to a new temp branch. `repo sync -d` will reset to aosp/master and you will need to check out pagerando branches
+
+    repo sync -d
+    repo checkout pagerando
+    (cd build/soong; git fetch immunant; git reset --hard immunant/pagerando)
+    (cd build/make; git fetch immunant; git reset --hard immunant/pagerando)
+    (cd bionic; git fetch immunant; git reset --hard immunant/pagerando)
+
+Same for LLVM dev checkout, except need to reset binutils:
+
+    (cd toolchain/binutils; git fetch immunant; git reset --hard immunant/pagerando)
+
+Then `git pull` external/llvm and external/clang:
+
+    (cd external/llvm; git pull immunant pagerando)
+    (cd external/clang; git pull immunant pagerando)
+
+## Details
+
+We try to keep these repos synced with upstream, but this means that the `pagerando` branches of our AOSP repos will be repeatedly rebased against master. To update the following repos, make sure to use git fetch+reset instead of git fetch+merge (pull) because they will be force pushed to github. :warning: Do not reset with any changes or commits that are not upstream. Be sure to create a new temp branch to save these changes before updating! :warning:
+
+- android_build_soong
+- android_build_make
+- android_bionic
+- android_binutils
+
+For example:
+
+    cd bionic
+    git checkout pagerando
+    # CHECK FOR CHANGES and create a temp branch to save any unpushed changes.
+    git fetch immunant
+    git reset --hard immunant/pagerando
+
+Rather than rebasing the LLVM/Clang repos, we merge in upstream AOSP changes. The LLVM repos have too many changes to rebase each time we resync. These repos can be pulled down normally from github and will be kept in sync with the other Immunant AOSP repos.
