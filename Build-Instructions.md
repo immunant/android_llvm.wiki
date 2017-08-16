@@ -87,39 +87,78 @@ Add the immunant github repos as remotes for the relevant repos (this step shoul
 Disable pagerando for a couple of libraries that hit bugs by applying (`git apply -` reads a diff from stdin) the following patches:
 
 `external/compiler-rt`
+```diff
+diff --git a/Android.bp b/Android.bp
+index 851867664..04edad908 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -65,6 +65,10 @@ cc_library_static {
+                enabled: true,
+            },
+        },
++
++    // Hitting https://sourceware.org/bugzilla/show_bug.cgi?id=19976 when
++    // building with LTO. Disable pagerando for now.
++    pagerando: false,
+    }
 
-    diff --git a/Android.bp b/Android.bp
-    index 851867664..04edad908 100644
-    --- a/Android.bp
-    +++ b/Android.bp
-    @@ -65,6 +65,10 @@ cc_library_static {
-                 enabled: true,
-             },
+    //=====================================================================
+```
+
+`external/selinux`
+```diff
+diff --git a/libselinux/Android.bp b/libselinux/Android.bp
+index 9dccc9af..c7c020ff 100644
+--- a/libselinux/Android.bp
++++ b/libselinux/Android.bp
+@@ -162,6 +162,9 @@ cc_library {
+
+     local_include_dirs: ["include"],
+     export_include_dirs: ["include"],
++
++    // FIXME: libselinux can't compile with LTO?
++    pagerando: false,
+ }
+
+ cc_binary_host {
+```
+
+`external/skia`
+```diff
+diff --git a/Android.bp b/Android.bp
+index a581b0a53..75b466c88 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -721,6 +721,9 @@ cc_library {
+                 "src/opts/SkBlitRow_opts_arm_neon.cpp",
+                 "src/opts/SkOpts_neon.cpp",
+             ],
++
++            // libskia has too many segments when pagerando is enabled
++            pagerando: false,
          },
-    +
-    +    // Hitting https://sourceware.org/bugzilla/show_bug.cgi?id=19976 when
-    +    // building with LTO. Disable pagerando for now.
-    +    pagerando: false,
-     }
-    
-     //=====================================================================
+ 
+         mips: {
+```
 
-`external/selinux`:
-
-    diff --git a/libselinux/Android.bp b/libselinux/Android.bp
-    index 9dccc9af..c7c020ff 100644
-    --- a/libselinux/Android.bp
-    +++ b/libselinux/Android.bp
-    @@ -162,6 +162,9 @@ cc_library {
-    
-         local_include_dirs: ["include"],
-         export_include_dirs: ["include"],
-    +
-    +    // FIXME: libselinux can't compile with LTO?
-    +    pagerando: false,
-     }
-    
-     cc_binary_host {
+`external/vixl`
+```diff
+diff --git a/Android.bp b/Android.bp
+index ebf00aba..22970753 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -99,6 +99,10 @@ cc_defaults {
+         "-DVIXL_INCLUDE_TARGET_A64",
+         ],
+     srcs: ["src/aarch64/*.cc"],
++
++    // AArch64 libvixl is broken with LTO. See
++    // https://issuetracker.google.com/issues/64359573
++    pagerando: false,
+ }
+ 
+ cc_defaults {
+```
 
 
 Build (in `$AOSP_MAIN`):
