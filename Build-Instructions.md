@@ -108,19 +108,20 @@ index 851867664..04edad908 100644
 `external/selinux`
 ```diff
 diff --git a/libselinux/Android.bp b/libselinux/Android.bp
-index 9dccc9af..c7c020ff 100644
+index 65607d1b..7388bb9c 100644
 --- a/libselinux/Android.bp
 +++ b/libselinux/Android.bp
-@@ -162,6 +162,9 @@ cc_library {
-
-     local_include_dirs: ["include"],
-     export_include_dirs: ["include"],
+@@ -189,6 +189,9 @@ cc_library {
+     shared: {
+         shared_libs: ["libpcre2"],
+     },
 +
 +    // FIXME: libselinux can't compile with LTO?
 +    pagerando: false,
  }
-
+ 
  cc_binary_host {
+
 ```
 
 `external/skia`
