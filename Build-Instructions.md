@@ -93,16 +93,16 @@ index 851867664..04edad908 100644
 --- a/Android.bp
 +++ b/Android.bp
 @@ -65,6 +65,10 @@ cc_library_static {
-                enabled: true,
-            },
-        },
+             enabled: true,
+         },
+     },
 +
 +    // Hitting https://sourceware.org/bugzilla/show_bug.cgi?id=19976 when
 +    // building with LTO. Disable pagerando for now.
 +    pagerando: false,
-    }
-
-    //=====================================================================
+ }
+ 
+ //=====================================================================
 ```
 
 `external/selinux`
