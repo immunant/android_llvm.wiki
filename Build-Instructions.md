@@ -190,6 +190,11 @@ Then `git pull` external/llvm and external/clang:
     (cd external/llvm; git pull immunant pagerando)
     (cd external/clang; git pull immunant pagerando)
 
+## Vendor Images
+Remember those proprietary device binaries that you had to download and extract when setting up AOSP?  
+After a `repo sync` check if there are new versions available.  
+https://source.android.com/source/building#downloading-proprietary-binaries
+
 ## Details
 
 We try to keep these repos synced with upstream, but this means that the `pagerando` branches of our AOSP repos will be repeatedly rebased against master. To update the following repos, make sure to use git fetch+reset instead of git fetch+merge (pull) because they will be force pushed to github. :warning: Do not reset with any changes or commits that are not upstream. Be sure to create a new temp branch to save these changes before updating! :warning:
