@@ -164,7 +164,7 @@ index ebf00aba..22970753 100644
 
 Build (in `$AOSP_MAIN`):
 
-    make -j8 LLVM_PREBUILTS_VERSION=clang-pagerando ENABLE_PAGERANDO=true
+    make -j8 LLVM_PREBUILTS_VERSION=clang-pagerando PAGERANDO=true
 
 
 # Updating (repo sync)
