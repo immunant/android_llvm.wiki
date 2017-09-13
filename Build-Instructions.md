@@ -190,10 +190,10 @@ Then `git pull` external/llvm and external/clang:
     (cd external/llvm; git pull immunant pagerando)
     (cd external/clang; git pull immunant pagerando)
 
-## Vendor Images
+## Vendor Binaries
 Remember those proprietary device binaries that you had to download and extract when setting up AOSP?  
-After a `repo sync` check if there are new versions available.  
-https://source.android.com/source/building#downloading-proprietary-binaries
+After a `repo sync` check if there are new versions available. Delete the old binaries (`rm -r vendor/`) before extracting the new ones.  
+https://developers.google.com/android/blobs-preview
 
 ## Details
 
