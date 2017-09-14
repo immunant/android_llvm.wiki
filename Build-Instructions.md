@@ -89,10 +89,10 @@ Disable pagerando for a couple of libraries that hit bugs by applying (`git appl
 `external/compiler-rt`
 ```diff
 diff --git a/Android.bp b/Android.bp
-index 851867664..04edad908 100644
+index 6c03e4b4c..aafd0c4e7 100644
 --- a/Android.bp
 +++ b/Android.bp
-@@ -65,6 +65,10 @@ cc_library_static {
+@@ -64,6 +64,13 @@ cc_library_static {
              enabled: true,
          },
      },
@@ -100,6 +100,9 @@ index 851867664..04edad908 100644
 +    // Hitting https://sourceware.org/bugzilla/show_bug.cgi?id=19976 when
 +    // building with LTO. Disable pagerando for now.
 +    pagerando: false,
++    // Also need to explicitly disable LTO because this is both a library by
++    // itself and a static dependency.
++    lto: false,
  }
  
  //=====================================================================
