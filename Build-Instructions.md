@@ -14,11 +14,11 @@ Checkout the `llvm` branch of Android:
 
 Add the immunant github repos as remotes for the relevant repos (this step should be rolled into a custom manifest xml at some point).
 
-    cd external/llvm
+    cd toolchain/llvm
     git remote add immunant git@github.com:immunant/android_llvm.git
     git fetch immunant
     git checkout -b pagerando immunant/pagerando
-    cd ../../external/clang
+    cd ../../toolchain/clang
     git remote add immunant git@github.com:immunant/android_clang.git
     git fetch immunant
     git checkout -b pagerando immunant/pagerando
@@ -30,36 +30,60 @@ Add the immunant github repos as remotes for the relevant repos (this step shoul
 At this point `repo status` in `$AOSP_LLVM` should return the following:
 
     $ repo status
-    project external/clang/                         branch pagerando
-    project external/llvm/                          branch pagerando
+    project toolchain/clang/                        branch pagerando
+    project toolchain/llvm/                         branch pagerando
     project toolchain/binutils/                     branch pagerando
 
 Android includes a python script that automatically builds a release version of LLVM/Clang:
 
-    external/clang/build.py
+    toolchain/llvm_android/build.py
 
-The entire `out/install/linux-x86/clang-dev` directory should be copied to prebuilts of the main AOSP checkout:
+Adding `--no-build-windows` is recommended to save time.
+
+The entire `out/stage2-install` directory should be copied to prebuilts of the main AOSP checkout:
 
     mkdir $AOSP_MAIN/prebuilts/clang/host/linux-x86/clang-pagerando/
-    cp -a out/install/linux-x86/clang-dev/* $AOSP_MAIN/prebuilts/clang/host/linux-x86/clang-pagerando/
+    cp -a out/stage2-install/* $AOSP_MAIN/prebuilts/clang/host/linux-x86/clang-pagerando/
 
-I built our slightly modified Gold out of tree (separate directory `$GOLD` outside of `$AOSP_LLVM` and `$AOSP_MAIN`), since I'm not sure exactly how android builds their prebuilt version. It's probably in the build process for the entire gcc toolchain, which is overkill for us. The following configure invocation will get the job done.
+You should enable gold on arm64 by default using the following patch in `toolchain/binutils`:
 
-    cd $GOLD
-    CXX=clang++ CC=clang $AOSP_LLVM/toolchain/binutils/binutils-2.25/configure --enable-plugins --enable-gold --disable-werror --enable-shared --target=arm-linux-androideabi
-    make
+```patch
+diff --git a/build.py b/build.py
+index 4a4f0981f48..3100a50e1c1 100755
+--- a/build.py
++++ b/build.py
+@@ -91,11 +91,9 @@ def configure(arch, host, install_dir, src_dir):
+ 
+     if arch == 'arm64':
+         configure_args.append('--enable-fix-cortex-a53-835769')
+-        configure_args.append('--enable-gold')
+-    else:
+-        # Gold for aarch64 currently emits broken debug info.
+-        # https://issuetracker.google.com/70838247
+-        configure_args.append('--enable-gold=default')
++    # Gold for aarch64 currently emits broken debug info.
++    # https://issuetracker.google.com/70838247
++    configure_args.append('--enable-gold=default')
+ 
+     if not is_windows:
+         # Multithreaded linking is implemented with pthreads, which we
+```
 
- After building with make, copy the newly built `$GOLD/gold/ld-new` into `$AOSP_MAIN/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-ld` (I copied it to `arm-linux-androideabi-ld.gold.pagerando` and symlinked that to `arm-linux-androideabi-ld`).
+To build our patched version of gold, use the following script:
 
-    cp gold/ld-new $AOSP_MAIN/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-ld.gold.pagerando
-    cd $AOSP_MAIN/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin
-    ln -s arm-linux-androideabi-ld.gold.pagerando arm-linux-androideabi-ld
+    toolchain/binutils/build.py --arch arm64 --host linux
+    toolchain/binutils/build.py --arch arm --host linux
+
+After building binutils, copy the newly built binutils into the AOSP prebuilts:
+
+    cp -a out/binutils/linux/arm64/install/binutils-arm64-linux/* $AOSP_MAIN/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/
+    cp -a out/binutils/linux/arm/install/binutils-arm-linux/* $AOSP_MAIN/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/
 
 ### Debug version of Clang ###
 
-The following make invocation builds a debug version of Clang and the LLVM LTO plugin into the `debug/` output directory, if you need it for debugging:
+The following build script invocation builds a debug version of Clang and the LLVM LTO plugin into the `out-debug/` output directory, if you need it for debugging:
 
-    make -j8 OUT_DIR=debug SKIP_LLVM_TESTS=true DISABLE_HOST_PIE=true DISABLE_LLVM_DEVICE_BUILDS=true FORCE_BUILD_LLVM_DEBUG=true FORCE_BUILD_LLVM_DISABLE_NDEBUG=true SOONG_ALLOW_MISSING_DEPENDENCIES=true FORCE_BUILD_LLVM_COMPONENTS=true FORCE_BUILD_SANITIZER_SHARED_OBJECTS=true clang LLVMgold
+    OUT_DIR=out-debug toolchain/llvm/android/build.py --no-build-windows --skip-package --debug
 
 # AOSP Build
 
