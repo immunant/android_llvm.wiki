@@ -9,7 +9,7 @@ We recommend using a completely separate checkout of the AOSP tree for working o
 Checkout the `llvm` branch of Android:
 
     cd $AOSP_LLVM
-    repo init -u https://android.googlesource.com/platform/manifest -b llvm
+    repo init -u https://android.googlesource.com/platform/manifest -b llvm-toolchain
     repo sync
 
 Add the immunant github repos as remotes for the relevant repos (this step should be rolled into a custom manifest xml at some point).
