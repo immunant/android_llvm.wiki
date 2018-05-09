@@ -112,7 +112,7 @@ Various bits of AOSP need to be patched for compatibility with pagerando. Rather
 
 Build (in `$AOSP_MAIN`):
 
-    make -j8 LLVM_PREBUILTS_VERSION=clang-pagerando PAGERANDO=true
+    make -j8 LLVM_PREBUILTS_VERSION=clang-pagerando LLVM_RELEASE_VERSION=7.0.2 PAGERANDO=true USE_CLANG_LLD=false
 
 
 # Updating (repo sync)
