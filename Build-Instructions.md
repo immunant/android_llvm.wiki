@@ -48,11 +48,9 @@ The entire `out/stage2-install` directory should be copied to prebuilts of the m
 You should enable gold on arm64 by default using the following patch in `toolchain/binutils`:
 
 ```patch
-diff --git a/build.py b/build.py
-index 4a4f0981f48..3100a50e1c1 100755
 --- a/build.py
 +++ b/build.py
-@@ -91,11 +91,9 @@ def configure(arch, host, install_dir, src_dir):
+@@ -98,11 +98,10 @@ def configure(arch, host, install_dir, src_dir):
  
      if arch == 'arm64':
          configure_args.append('--enable-fix-cortex-a53-835769')
@@ -61,13 +59,27 @@ index 4a4f0981f48..3100a50e1c1 100755
 -        # Gold for aarch64 currently emits broken debug info.
 -        # https://issuetracker.google.com/70838247
 -        configure_args.append('--enable-gold=default')
++
 +    # Gold for aarch64 currently emits broken debug info.
 +    # https://issuetracker.google.com/70838247
 +    configure_args.append('--enable-gold=default')
  
-     if not is_windows:
-         # Multithreaded linking is implemented with pthreads, which we
+     env = {}
 ```
+
+This should also be added to `$ASOP_LLVM/.repo/manifests/default.xml`:
+```patch
+modified   default.xml
+@@ -10,6 +10,7 @@
+ 
+   <!-- Core LLVM toolchain components -->
+   <project path="bionic" name="platform/bionic" />
++  <project path="ndk" name="platform/ndk" />
+   <project path="toolchain/binutils" name="toolchain/binutils" />
+   <project path="toolchain/llvm" name="toolchain/llvm" />
+   <project path="toolchain/llvm_android" name="toolchain/llvm_android" />
+```
+
 
 To build our patched version of gold, use the following script:
 
