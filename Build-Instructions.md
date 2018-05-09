@@ -76,8 +76,8 @@ To build our patched version of gold, use the following script:
 
 After building binutils, copy the newly built binutils into the AOSP prebuilts:
 
-    cp -a out/binutils/linux/arm64/install/binutils-arm64-linux/* $AOSP_MAIN/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/
-    cp -a out/binutils/linux/arm/install/binutils-arm-linux/* $AOSP_MAIN/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/
+    rsync -r out/binutils/linux/arm64/install/binutils-arm64-linux/* $AOSP_MAIN/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/
+    rsync -r out/binutils/linux/arm/install/binutils-arm-linux/* $AOSP_MAIN/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/
 
 ### Debug version of Clang ###
 
