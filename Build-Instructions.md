@@ -69,7 +69,10 @@ You should enable gold on arm64 by default using the following patch in `toolcha
 
 This should also be added to `$ASOP_LLVM/.repo/manifests/default.xml`:
 ```patch
-modified   default.xml
+diff --git a/default.xml b/default.xml
+index 403a63f..60fee42 100644
+--- a/default.xml
++++ b/default.xml
 @@ -10,6 +10,7 @@
  
    <!-- Core LLVM toolchain components -->
@@ -78,6 +81,7 @@ modified   default.xml
    <project path="toolchain/binutils" name="toolchain/binutils" />
    <project path="toolchain/llvm" name="toolchain/llvm" />
    <project path="toolchain/llvm_android" name="toolchain/llvm_android" />
+
 ```
 
 
