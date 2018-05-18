@@ -151,8 +151,8 @@ Same for LLVM dev checkout, except need to reset binutils:
 
 Then `git pull` external/llvm and external/clang:
 
-    (cd external/llvm; git pull immunant pagerando)
-    (cd external/clang; git pull immunant pagerando)
+    (cd toolchain/llvm; git pull immunant pagerando)
+    (cd toolchain/clang; git pull immunant pagerando)
 
 ## Vendor Binaries
 Remember those proprietary device binaries that you had to download and extract when setting up AOSP?  
