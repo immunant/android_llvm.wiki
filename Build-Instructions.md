@@ -149,7 +149,7 @@ Same for LLVM dev checkout, except need to reset binutils:
 
     (cd toolchain/binutils; git fetch immunant; git reset --hard immunant/pagerando)
 
-Then `git pull` external/llvm and external/clang:
+Then `git pull` toolchain/llvm and toolchain/clang:
 
     (cd toolchain/llvm; git pull immunant pagerando)
     (cd toolchain/clang; git pull immunant pagerando)
